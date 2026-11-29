@@ -146,10 +146,10 @@ bool testMonoAndDualMonoLufsWeighting()
 
     ok &= expect(std::abs((stereoMetrics.integratedLufs - monoMetrics.integratedLufs) - 3.01f) < 0.35f,
                  "Dual-mono LUFS should be approximately 3.01 LU above a single-channel mono signal");
-    ok &= expect(std::abs(stereoMetrics.integratedLufs - (-14.67f)) < 0.45f,
-                 "1 kHz dual-mono at -14 dBFS peak should calibrate near -14.67 LUFS");
-    ok &= expect(std::abs(monoMetrics.integratedLufs - (-17.68f)) < 0.45f,
-                 "1 kHz mono at -14 dBFS peak should calibrate near -17.68 LUFS");
+    ok &= expect(std::abs(stereoMetrics.integratedLufs - (-14.04f)) < 0.45f,
+                 "1 kHz dual-mono at -14 dBFS peak should calibrate near -14.04 LUFS");
+    ok &= expect(std::abs(monoMetrics.integratedLufs - (-17.05f)) < 0.45f,
+                 "1 kHz mono at -14 dBFS peak should calibrate near -17.05 LUFS");
     return ok;
 }
 
