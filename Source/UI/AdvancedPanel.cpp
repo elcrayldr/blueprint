@@ -147,11 +147,11 @@ void AdvancedPanel::updateFromSnapshot(const engine::EngineAnalysisSnapshot& sna
     juce::String leftText;
     leftText << "RMS Activo: " << juce::String(m.activeRmsDb, 1) << " dBFS\n"
              << "Sample Peak: " << juce::String(m.peakDb, 1) << " dBFS\n"
-             << "True Peak: " << juce::String(m.truePeakDb, 1) << " dBTP\n"
-             << "Short-Term LUFS: " << juce::String(m.shortTermLufs, 1) << " LUFS\n"
-             << "Integrated LUFS: " << juce::String(m.integratedLufs, 1) << " LUFS\n"
-             << "Crest Factor: " << juce::String(m.crestFactorDb, 1) << " dB\n"
-             << "Rango Dinamico: " << juce::String(m.dynamicRangeDb, 1) << " LU";
+             << "Pico inter-sample estimado: " << juce::String(m.truePeakDb, 1) << " dBFS (estimacion)\n"
+             << "Short-Term LUFS: " << (m.shortTermValid ? juce::String(m.shortTermLufs, 1) + " LUFS" : "N/D (<3 s)") << "\n"
+             << "Integrated LUFS: " << (m.integratedValid ? juce::String(m.integratedLufs, 1) + " LUFS" : "N/D (sin bloques validos)") << "\n"
+             << "Crest Factor estimado: " << juce::String(m.crestFactorDb, 1) << " dB\n"
+             << "Spread LUFS (P95-P10): " << juce::String(m.dynamicRangeDb, 1) << " LU";
 
     juce::String rightText;
     rightText << "Densidad Temporal: " << juce::String(m.temporalDensity * 100.0f, 0) << " %\n"
