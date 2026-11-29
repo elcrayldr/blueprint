@@ -1,6 +1,7 @@
 #include "Balance/BalanceEngine.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace cray::blueprint::balance
 {
@@ -103,6 +104,7 @@ BalanceReport BalanceEngine::computeBalance(
 
     // 3. Compute relative recommendations for every feed
     double stabilitySum = 0.0;
+    double minimumFeedActiveDuration = std::numeric_limits<double>::max();
     int evaluatedCount = 0;
     int clippingCount = 0;
 
@@ -139,6 +141,7 @@ BalanceReport BalanceEngine::computeBalance(
 
         ++evaluatedCount;
         stabilitySum += static_cast<double>(feed.metrics.signalStability);
+        minimumFeedActiveDuration = std::min(minimumFeedActiveDuration, feed.metrics.activeDurationSec);
         if (rec.clipping)
             ++clippingCount;
 
@@ -207,7 +210,7 @@ BalanceReport BalanceEngine::computeBalance(
     }
     else
     {
-        const float durationFactor = std::min(1.0f, static_cast<float>(snapshot.elapsedAnalysisSec / 10.0));
+        const float durationFactor = std::min(1.0f, static_cast<float>(minimumFeedActiveDuration / 10.0));
         const float stabilityFactor = static_cast<float>(stabilitySum / static_cast<double>(evaluatedCount));
         const float multiFeedFactor = (evaluatedCount >= 2) ? 1.0f : 0.65f;
         const float clipPenalty = (clippingCount > 0) ? 0.90f : 1.0f;
