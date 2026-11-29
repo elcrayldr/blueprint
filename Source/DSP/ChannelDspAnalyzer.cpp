@@ -156,7 +156,7 @@ void ChannelDspAnalyzer::processBlock(const float* left, const float* right, int
         const float mono = 0.5f * (l + r);
         if (currentBlockActive)
         {
-            spectralAnalyzer.processMonoSample(mono);
+            spectralAnalyzer.processStereoSample(l, r);
 
             const float absMono = std::abs(mono);
             fastEnv = fastCoeff * fastEnv + (1.0f - fastCoeff) * absMono;
