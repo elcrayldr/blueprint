@@ -7,8 +7,9 @@ namespace cray::blueprint::dsp
 {
 
 /**
- * 4x oversampling True Peak detector using 4-tap Catmull-Rom / cubic polyphase
- * interpolation per channel. Zero heap allocations, minimal CPU overhead across 16 buses.
+ * Low-cost 4x inter-sample peak estimator using 4-point cubic interpolation.
+ * This is an estimate, not a standards-certified ITU-R BS.1770 true-peak meter.
+ * Zero heap allocations and minimal CPU overhead across 16 buses.
  */
 class TruePeakDetector
 {
