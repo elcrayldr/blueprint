@@ -2,6 +2,18 @@
 
 Sistema inteligente de análisis y recomendación de balance premezcla para Windows (VST3 x64, C++17 / JUCE 8).
 
+
+## Alcance de las mediciones y limitaciones conocidas
+
+- **Short-Term LUFS:** no se publica como válido hasta completar una ventana de 3 segundos.
+- **Integrated LUFS:** se calcula a partir de bloques de 400 ms con gating absoluto y relativo. Las entradas mono se contabilizan como un solo canal; una señal dual-mono estéreo aporta ambos canales.
+- **Pico inter-sample:** la implementación actual es una estimación por interpolación cúbica 4x. No debe interpretarse como un medidor True Peak certificado conforme a ITU-R BS.1770 ni sustituye un medidor de mastering dedicado.
+- **Spread LUFS (P95-P10):** describe la dispersión de los bloques Short-Term válidos; no es EBU Loudness Range (LRA).
+- **Perfiles de género:** son puntos de partida heurísticos para balance relativo. No representan objetivos normativos ni sustituyen la escucha y la referencia comercial.
+- **Confianza:** depende de la duración activa de la entrada con menos tiempo analizado, la estabilidad y el número de señales evaluadas.
+
+La compilación automatizada verifica compilación y tests unitarios. La validación final de routing y comportamiento debe realizarse en FL Studio 26 y Cubase 13 con proyectos reales; hasta completar esa prueba, no se declara compatibilidad DAW verificada.
+
 ## Arquitectura de Routing (FL Studio 26 y Cubase 13)
 - **1 bus principal estéreo** (con salida silenciada por defecto mediante `muteMainOut` para evitar duplicar audio hacia el Master).
 - **16 buses auxiliares estéreo independientes** (`Aux 1` a `Aux 16`), asignables manualmente a 18 funciones musicales.
