@@ -35,6 +35,8 @@ engine::EngineAnalysisSnapshot makeTestSnapshot(float beatLufs, float vocalLufs,
         f.role = role;
         f.customLabel = name;
         f.metrics.isActive = true;
+        f.metrics.shortTermValid = true;
+        f.metrics.integratedValid = true;
         f.metrics.activeDurationSec = 10.0;
         f.metrics.integratedLufs = lufs;
         f.metrics.shortTermLufs = lufs;
