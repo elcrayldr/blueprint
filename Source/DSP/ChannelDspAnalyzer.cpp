@@ -153,7 +153,7 @@ void ChannelDspAnalyzer::processBlock(const float* left, const float* right, int
         kwSumSq100msR += static_cast<double>(kwR) * kwR;
 
         // Mono sum for spectral & transient analysis
-        const float mono = 0.5f * (l + r);
+        const float mono = 0.5f * (std::abs(l) + std::abs(r));
         if (currentBlockActive)
         {
             spectralAnalyzer.processStereoSample(l, r);
