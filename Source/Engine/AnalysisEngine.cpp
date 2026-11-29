@@ -101,11 +101,27 @@ void AnalysisEngine::processFeedBlock(int feedIndex, bool connected, int channel
         return;
 
     auto& slot = slots[static_cast<size_t>(feedIndex)];
-    slot.connected.store(connected, std::memory_order_relaxed);
-    slot.channelCount.store(connected ? channelCount : 0, std::memory_order_relaxed);
+    const bool wasConnected = slot.connected.exchange(connected, std::memory_order_relaxed);
+    const int previousChannelCount = slot.channelCount.exchange(connected ? channelCount : 0,
+                                                                std::memory_order_relaxed);
 
     if (!connected || left == nullptr || numSamples <= 0)
+    {
+        if (wasConnected)
+        {
+            slot.fullSongAnalyzer.reset();
+            slot.sectionAnalyzer.reset();
+            slot.latestMetrics = dsp::ChannelMetrics {};
+        }
         return;
+    }
+
+    if (!wasConnected || previousChannelCount != channelCount)
+    {
+        slot.fullSongAnalyzer.reset();
+        slot.sectionAnalyzer.reset();
+        slot.latestMetrics = dsp::ChannelMetrics {};
+    }
 
     if (!currentAnalyzing.load(std::memory_order_relaxed))
         return;
