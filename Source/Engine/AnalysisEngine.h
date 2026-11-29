@@ -28,7 +28,7 @@ struct EngineAnalysisSnapshot
     SongSection activeSection = SongSection::FullSong;
     SongSection detectedSection = SongSection::Verse;
     double elapsedAnalysisSec = 0.0;
-    float analysisProgress = 0.0f; // 0.0 .. 1.0 (1.0 at >= 12s of active audio)
+    float analysisProgress = 0.0f; // 0.0 .. 1.0 (1.0 at >= 12s of analysis)
     int connectedFeedCount = 0;
     int activeFeedCount = 0;
     std::array<FeedAnalysisSnapshot, BusLayoutConfig::kMaxAuxBuses> feeds {};
@@ -36,8 +36,8 @@ struct EngineAnalysisSnapshot
 
 /**
  * Coordinates 16 independent ChannelDspAnalyzer feeds, section-aware analysis,
- * automatic section heuristic, and lock-free triple-buffered snapshot publishing
- * from the audio thread to the UI/Balance thread.
+ * automatic section heuristic, and non-blocking snapshot publishing from the audio thread.
+ * The audio thread only attempts the snapshot lock and skips a publish if the UI owns it.
  */
 class AnalysisEngine
 {
@@ -49,7 +49,7 @@ public:
     void setSelectedSection(SongSection section) noexcept;
     SongSection getSelectedSection() const noexcept;
 
-    // Called from audio thread only (zero allocations, zero locks)
+    // Called from audio thread only; snapshot publication never waits for the UI thread.
     void beginAudioBlock(bool isAnalyzing, int numSamples) noexcept;
     void processFeedBlock(int feedIndex, bool connected, int channelCount,
                           const float* left, const float* right, int numSamples) noexcept;
