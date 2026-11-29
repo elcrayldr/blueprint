@@ -265,14 +265,14 @@ float ChannelDspAnalyzer::computeIntegratedLufs() const noexcept
 
     // Pass 1: Ungated mean energy above -70 LUFS
     double ungatedEnergySum = 0.0;
+    double binEnergy = std::pow(10.0, (static_cast<double>(kHistMinLufs) + 0.5 * kHistStep + 0.691) / 10.0);
+    const double binEnergyRatio = std::pow(10.0, static_cast<double>(kHistStep) / 10.0);
     for (int b = 0; b < kHistBins; ++b)
     {
         const uint32_t count = integratedHist[static_cast<size_t>(b)];
-        if (count == 0)
-            continue;
-        const double binLufs = static_cast<double>(kHistMinLufs) + (static_cast<double>(b) + 0.5) * kHistStep;
-        const double binEnergy = std::pow(10.0, (binLufs + 0.691) / 10.0);
-        ungatedEnergySum += static_cast<double>(count) * binEnergy;
+        if (count != 0)
+            ungatedEnergySum += static_cast<double>(count) * binEnergy;
+        binEnergy *= binEnergyRatio;
     }
 
     const double ungatedMean = ungatedEnergySum / static_cast<double>(integratedBlockCount);
@@ -284,17 +284,17 @@ float ChannelDspAnalyzer::computeIntegratedLufs() const noexcept
     // Pass 2: Gated mean energy above relativeThreshold
     double gatedEnergySum = 0.0;
     uint32_t gatedCount = 0;
+    binEnergy = std::pow(10.0, (static_cast<double>(kHistMinLufs) + 0.5 * kHistStep + 0.691) / 10.0);
     for (int b = 0; b < kHistBins; ++b)
     {
         const uint32_t count = integratedHist[static_cast<size_t>(b)];
-        if (count == 0)
-            continue;
         const double binLufs = static_cast<double>(kHistMinLufs) + (static_cast<double>(b) + 0.5) * kHistStep;
-        if (binLufs < relativeThreshold)
-            continue;
-        const double binEnergy = std::pow(10.0, (binLufs + 0.691) / 10.0);
-        gatedEnergySum += static_cast<double>(count) * binEnergy;
-        gatedCount += count;
+        if (count != 0 && binLufs >= relativeThreshold)
+        {
+            gatedEnergySum += static_cast<double>(count) * binEnergy;
+            gatedCount += count;
+        }
+        binEnergy *= binEnergyRatio;
     }
 
     if (gatedCount == 0)
