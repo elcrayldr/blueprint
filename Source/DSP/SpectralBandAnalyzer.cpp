@@ -46,32 +46,42 @@ void SpectralBandAnalyzer::BandpassBiquad::configureBandpass(double sampleRate, 
 
 void SpectralBandAnalyzer::prepare(double sampleRate) noexcept
 {
-    for (int i = 0; i < kNumBands; ++i)
-        filters[static_cast<size_t>(i)].configureBandpass(
-            sampleRate,
-            kBandEdges[static_cast<size_t>(i)].lowHz,
-            kBandEdges[static_cast<size_t>(i)].highHz);
+    for (auto& channelFilters : filters)
+        for (int i = 0; i < kNumBands; ++i)
+            channelFilters[static_cast<size_t>(i)].configureBandpass(
+                sampleRate,
+                kBandEdges[static_cast<size_t>(i)].lowHz,
+                kBandEdges[static_cast<size_t>(i)].highHz);
 
     reset();
 }
 
 void SpectralBandAnalyzer::reset() noexcept
 {
-    for (auto& f : filters)
-        f.reset();
+    for (auto& channelFilters : filters)
+        for (auto& f : channelFilters)
+            f.reset();
     bandSumSquares.fill(0.0);
     sampleCount = 0.0;
 }
 
 void SpectralBandAnalyzer::processMonoSample(float x) noexcept
 {
-    const double dx = static_cast<double>(x);
-    for (int i = 0; i < kNumBands; ++i)
+    processStereoSample(x, x);
+}
+
+void SpectralBandAnalyzer::processStereoSample(float left, float right) noexcept
+{
+    const std::array<double, 2> input { static_cast<double>(left), static_cast<double>(right) };
+    for (int ch = 0; ch < 2; ++ch)
     {
-        const double y = filters[static_cast<size_t>(i)].process(dx);
-        bandSumSquares[static_cast<size_t>(i)] += y * y;
+        for (int i = 0; i < kNumBands; ++i)
+        {
+            const double y = filters[static_cast<size_t>(ch)][static_cast<size_t>(i)].process(input[static_cast<size_t>(ch)]);
+            bandSumSquares[static_cast<size_t>(i)] += y * y;
+        }
     }
-    sampleCount += 1.0;
+    sampleCount += 2.0;
 }
 
 std::array<float, SpectralBandAnalyzer::kNumBands> SpectralBandAnalyzer::getBandEnergyDb() const noexcept
