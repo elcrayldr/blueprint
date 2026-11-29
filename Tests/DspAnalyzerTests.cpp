@@ -157,6 +157,7 @@ int main()
     bool ok = true;
     ok &= testSampleRateConsistencyAndLufs();
     ok &= testSilenceGating();
+    ok &= testLufsWindowValidity();
     ok &= testSpectralBands();
     ok &= testStereoAndPhase();
 
