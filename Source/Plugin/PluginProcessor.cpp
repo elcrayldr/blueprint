@@ -368,7 +368,8 @@ balance::BalanceReport CrayLdrMixBlueprintProcessor::getBalanceReport() const
         ? static_cast<BalanceFocus>(focusIdx)
         : BalanceFocus::Balanced;
 
-    return balance::BalanceEngine::computeBalance(snap, genre, focus, &profileManager.getActiveCustomProfile());
+    const auto activeProfile = profileManager.getActiveCustomProfile();
+    return balance::BalanceEngine::computeBalance(snap, genre, focus, &activeProfile);
 }
 
 void CrayLdrMixBlueprintProcessor::applyFactoryPreset(int presetIndex)
