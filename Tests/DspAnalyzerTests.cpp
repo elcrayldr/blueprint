@@ -161,6 +161,7 @@ int main()
     ok &= testSampleRateConsistencyAndLufs();
     ok &= testSilenceGating();
     ok &= testLufsWindowValidity();
+    ok &= testMonoAndDualMonoLufsWeighting();
     ok &= testSpectralBands();
     ok &= testStereoAndPhase();
 
