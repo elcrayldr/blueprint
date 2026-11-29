@@ -261,7 +261,7 @@ void ChannelDspAnalyzer::finalize100msBlock() noexcept
 float ChannelDspAnalyzer::computeIntegratedLufs() const noexcept
 {
     if (integratedBlockCount == 0)
-        return latestShortTermLufs;
+        return kMinLufs;
 
     // Pass 1: Ungated mean energy above -70 LUFS
     double ungatedEnergySum = 0.0;
@@ -378,8 +378,10 @@ ChannelMetrics ChannelDspAnalyzer::getMetrics() const noexcept
     m.activeRmsDb = (activeSampleCount > 0.0) ? meanSqToDb(activeSumSq / activeSampleCount) : kSilenceDb;
     m.peakDb = linearToDb(maxPeakLinear);
     m.truePeakDb = linearToDb(maxTruePeakLinear);
-    m.shortTermLufs = latestShortTermLufs;
-    m.integratedLufs = computeIntegratedLufs();
+    m.shortTermValid = (stRingFilled == kShortTermSlots);
+    m.integratedValid = (integratedBlockCount > 0);
+    m.shortTermLufs = m.shortTermValid ? latestShortTermLufs : kMinLufs;
+    m.integratedLufs = m.integratedValid ? computeIntegratedLufs() : kMinLufs;
     m.crestFactorDb = (activeSampleCount > 0.0) ? std::max(0.0f, m.truePeakDb - m.activeRmsDb) : 0.0f;
     m.dynamicRangeDb = computeDynamicRangeDb();
     m.clipping = (maxTruePeakLinear >= kClipThresholdLinear) || (maxPeakLinear >= kClipThresholdLinear);
