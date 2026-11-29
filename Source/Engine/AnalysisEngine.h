@@ -85,6 +85,7 @@ private:
     mutable juce::CriticalSection snapshotLock;
     EngineAnalysisSnapshot publishedSnapshot {};
     std::atomic<bool> resetRequested { false };
+    std::atomic<bool> sectionResetRequested { false };
 };
 
 } // namespace cray::blueprint::engine
