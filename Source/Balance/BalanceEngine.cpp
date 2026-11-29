@@ -14,11 +14,12 @@ bool isVocalRole(MusicalRole role) noexcept
 
 float getEffectiveLufs(const dsp::ChannelMetrics& m) noexcept
 {
-    // Prefer Integrated LUFS once enough active audio has accumulated (>= 1.5s);
-    // otherwise fall back to Short-Term LUFS for responsive feedback.
-    if (m.activeDurationSec >= 1.5 && m.integratedLufs > -69.0f)
+    // Never substitute a partial Short-Term window for a valid loudness measurement.
+    if (m.integratedValid)
         return m.integratedLufs;
-    return m.shortTermLufs;
+    if (m.shortTermValid)
+        return m.shortTermLufs;
+    return -70.0f;
 }
 
 float applyFocusModifier(MusicalRole role, BalanceFocus focus, float baseOffsetLu) noexcept
@@ -69,7 +70,8 @@ BalanceReport BalanceEngine::computeBalance(
             continue;
 
         const float lufs = getEffectiveLufs(feed.metrics);
-        if (feed.metrics.activeDurationSec <= 0.05 && lufs <= -65.0f)
+        if ((!feed.metrics.integratedValid && !feed.metrics.shortTermValid)
+            || (feed.metrics.activeDurationSec <= 0.05 && lufs <= -65.0f))
             continue;
 
         const int prio = getMusicalRoleInfo(feed.role).anchorPriority;
@@ -121,7 +123,9 @@ BalanceReport BalanceEngine::computeBalance(
         rec.clipping = feed.metrics.clipping;
 
         const float lufs = getEffectiveLufs(feed.metrics);
-        const bool hasSignal = feed.connected && (feed.metrics.activeDurationSec > 0.05 || lufs > -65.0f);
+        const bool hasSignal = feed.connected
+            && (feed.metrics.integratedValid || feed.metrics.shortTermValid)
+            && (feed.metrics.activeDurationSec > 0.05 || lufs > -65.0f);
         rec.isActive = hasSignal;
         rec.measuredLufs = lufs;
 
