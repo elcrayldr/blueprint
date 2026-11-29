@@ -184,8 +184,8 @@ BalanceReport BalanceEngine::computeBalance(
 
         if (rec.clipping)
         {
-            rec.diagnosticNote = "Clipping detectado (True Peak >= 0 dBTP)";
-            report.imbalances.push_back(rec.name + ": clipping detectado, reducir ganancia de entrada.");
+            rec.diagnosticNote = "Pico de muestra o inter-sample estimado >= 0 dBFS; revisar margen.";
+            report.imbalances.push_back(rec.name + ": pico >= 0 dBFS estimado; reducir ganancia de entrada y verificar con medidor true-peak dedicado.");
         }
         else if (feed.channelCount > 1 && feed.metrics.monoCompatibilityDb < -3.0f)
         {
