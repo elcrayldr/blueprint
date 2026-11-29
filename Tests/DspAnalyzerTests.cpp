@@ -43,6 +43,26 @@ void feedSine(ChannelDspAnalyzer& analyzer, double sampleRate, float freqHz, flo
     }
 }
 
+
+void feedMonoSine(ChannelDspAnalyzer& analyzer, double sampleRate, float freqHz, float amplitude, double durationSec)
+{
+    const int totalSamples = static_cast<int>(sampleRate * durationSec);
+    constexpr int blockSize = 512;
+    std::vector<float> buf(blockSize);
+    int pos = 0;
+    while (pos < totalSamples)
+    {
+        const int n = std::min(blockSize, totalSamples - pos);
+        for (int i = 0; i < n; ++i)
+        {
+            const float phase = 2.0f * kPi * freqHz * static_cast<float>(pos + i) / static_cast<float>(sampleRate);
+            buf[static_cast<size_t>(i)] = amplitude * std::sin(phase);
+        }
+        analyzer.processBlock(buf.data(), nullptr, n);
+        pos += n;
+    }
+}
+
 void feedSilence(ChannelDspAnalyzer& analyzer, double sampleRate, double durationSec)
 {
     const int totalSamples = static_cast<int>(sampleRate * durationSec);
@@ -81,6 +101,55 @@ bool testSampleRateConsistencyAndLufs()
         else
             ok &= expect(std::abs(m.integratedLufs - refLufs) < 0.35f, "Integrated LUFS must be consistent across sample rates");
     }
+    return ok;
+}
+
+
+bool testLufsWindowValidity()
+{
+    bool ok = true;
+    constexpr double sr = 48000.0;
+    const float amp = std::pow(10.0f, -18.0f / 20.0f);
+
+    ChannelDspAnalyzer shortRun;
+    shortRun.prepare(sr);
+    feedSine(shortRun, sr, 1000.0f, amp, amp, 2.9);
+    const auto shortMetrics = shortRun.getMetrics();
+    ok &= expect(!shortMetrics.shortTermValid, "Short-Term LUFS must remain invalid before a complete 3-second window");
+    ok &= expect(shortMetrics.shortTermLufs <= -69.9f, "Incomplete Short-Term LUFS must not expose a partial value");
+    ok &= expect(shortMetrics.integratedValid, "Integrated LUFS may become valid after a complete 400 ms block");
+
+    ChannelDspAnalyzer completeRun;
+    completeRun.prepare(sr);
+    feedSine(completeRun, sr, 1000.0f, amp, amp, 3.1);
+    const auto completeMetrics = completeRun.getMetrics();
+    ok &= expect(completeMetrics.shortTermValid, "Short-Term LUFS must become valid after 3 seconds");
+    ok &= expect(completeMetrics.integratedValid, "Integrated LUFS should be valid after valid gated blocks");
+    return ok;
+}
+
+bool testMonoAndDualMonoLufsWeighting()
+{
+    bool ok = true;
+    constexpr double sr = 48000.0;
+    const float amp = std::pow(10.0f, -14.0f / 20.0f);
+
+    ChannelDspAnalyzer dualMono;
+    dualMono.prepare(sr);
+    feedSine(dualMono, sr, 1000.0f, amp, amp, 3.5);
+    const auto stereoMetrics = dualMono.getMetrics();
+
+    ChannelDspAnalyzer mono;
+    mono.prepare(sr);
+    feedMonoSine(mono, sr, 1000.0f, amp, 3.5);
+    const auto monoMetrics = mono.getMetrics();
+
+    ok &= expect(std::abs((stereoMetrics.integratedLufs - monoMetrics.integratedLufs) - 3.01f) < 0.35f,
+                 "Dual-mono LUFS should be approximately 3.01 LU above a single-channel mono signal");
+    ok &= expect(std::abs(stereoMetrics.integratedLufs - (-14.67f)) < 0.45f,
+                 "1 kHz dual-mono at -14 dBFS peak should calibrate near -14.67 LUFS");
+    ok &= expect(std::abs(monoMetrics.integratedLufs - (-17.68f)) < 0.45f,
+                 "1 kHz mono at -14 dBFS peak should calibrate near -17.68 LUFS");
     return ok;
 }
 
