@@ -148,6 +148,9 @@ bool testStereoAndPhase()
     ok &= expect(om.stereoCorrelation < -0.99f, "L=-R correlation should be -1.0");
     ok &= expect(om.stereoWidth > 0.99f, "L=-R stereo width should be 1.0");
     ok &= expect(om.monoCompatibilityDb < -20.0f, "L=-R should flag severe mono cancellation");
+    const auto phaseBand = om.bandDistribution;
+    ok &= expect(*std::max_element(phaseBand.begin(), phaseBand.end()) > 0.80f,
+                 "Out-of-phase stereo must retain spectral energy instead of cancelling to silence");
     return ok;
 }
 } // namespace
