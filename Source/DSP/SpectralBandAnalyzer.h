@@ -18,7 +18,7 @@ enum class SpectralBand : int
 
 /**
  * 6-band Butterworth bandpass energy analyzer.
- * Operates on mono-summed signal in double precision for sub-bass stability at 44.1-96 kHz.
+ * Processes left/right independently and combines channel energy, avoiding phase cancellation.
  * Zero heap allocations in audio thread.
  */
 class SpectralBandAnalyzer
