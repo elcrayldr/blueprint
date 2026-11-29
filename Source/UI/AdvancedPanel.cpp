@@ -148,8 +148,8 @@ void AdvancedPanel::updateFromSnapshot(const engine::EngineAnalysisSnapshot& sna
     leftText << "RMS Activo: " << juce::String(m.activeRmsDb, 1) << " dBFS\n"
              << "Sample Peak: " << juce::String(m.peakDb, 1) << " dBFS\n"
              << "Pico inter-sample estimado: " << juce::String(m.truePeakDb, 1) << " dBFS (estimacion)\n"
-             << "Short-Term LUFS: " << (m.shortTermValid ? juce::String(m.shortTermLufs, 1) + " LUFS" : "N/D (<3 s)") << "\n"
-             << "Integrated LUFS: " << (m.integratedValid ? juce::String(m.integratedLufs, 1) + " LUFS" : "N/D (sin bloques validos)") << "\n"
+             << "Short-Term LUFS: " << (m.shortTermValid ? juce::String(m.shortTermLufs, 1) + " LUFS" : juce::String("N/D (<3 s)")) << "\n"
+             << "Integrated LUFS: " << (m.integratedValid ? juce::String(m.integratedLufs, 1) + " LUFS" : juce::String("N/D (sin bloques validos)")) << "\n"
              << "Crest Factor estimado: " << juce::String(m.crestFactorDb, 1) << " dB\n"
              << "Spread LUFS (P95-P10): " << juce::String(m.dynamicRangeDb, 1) << " LU";
 
