@@ -30,6 +30,7 @@ public:
     void reset() noexcept;
 
     void processMonoSample(float x) noexcept;
+    void processStereoSample(float left, float right) noexcept;
 
     // Returns mean-square energy accumulated since last reset or snapshot, or instantaneous dB
     std::array<float, kNumBands> getBandEnergyDb() const noexcept;
@@ -53,7 +54,7 @@ private:
         }
     };
 
-    std::array<BandpassBiquad, kNumBands> filters;
+    std::array<std::array<BandpassBiquad, kNumBands>, 2> filters;
     std::array<double, kNumBands> bandSumSquares {};
     double sampleCount = 0.0;
 };
