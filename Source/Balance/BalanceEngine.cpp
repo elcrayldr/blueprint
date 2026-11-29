@@ -15,11 +15,12 @@ bool isVocalRole(MusicalRole role) noexcept
 
 float getEffectiveLufs(const dsp::ChannelMetrics& m) noexcept
 {
-    // Never substitute a partial Short-Term window for a valid loudness measurement.
-    if (m.integratedValid)
-        return m.integratedLufs;
+    // Live balance must follow the current 3-second window once it is valid.
+    // Integrated loudness is only a fallback during the initial analysis window.
     if (m.shortTermValid)
         return m.shortTermLufs;
+    if (m.integratedValid)
+        return m.integratedLufs;
     return -70.0f;
 }
 
