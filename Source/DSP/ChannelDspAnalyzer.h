@@ -22,6 +22,8 @@ struct ChannelMetrics
     float crestFactorDb = 0.0f;
     float dynamicRangeDb = 0.0f;
     bool clipping = false;
+    bool shortTermValid = false;
+    bool integratedValid = false;
 
     // Spectral (Sub, Bass, LowMid, Mid, HighMid, High)
     std::array<float, SpectralBandAnalyzer::kNumBands> bandEnergyDb {};
