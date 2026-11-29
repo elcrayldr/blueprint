@@ -49,8 +49,8 @@ struct ChannelMetrics
 
 /**
  * Real-time, zero-allocation per-feed DSP analyzer.
- * Computes ITU-R BS.1770-4 K-weighted Short-Term & Integrated LUFS (via fixed histogram),
- * 4x True Peak, Crest Factor, Dynamic Range, 6-band Spectral Energy,
+ * Computes K-weighted Short-Term & Integrated LUFS with BS.1770-style gating,
+ * an estimated 4x inter-sample peak, Crest Factor, Dynamic Range, 6-band Spectral Energy,
  * Temporal Activity/Transients/Phrase Stability, and Stereo M/S Correlation.
  */
 class ChannelDspAnalyzer
