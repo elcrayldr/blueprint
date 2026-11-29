@@ -87,10 +87,11 @@ void AnalysisEngine::beginAudioBlock(bool isAnalyzing, int numSamples) noexcept
         }
     }
 
-    if (isAnalyzing && numSamples > 0)
+    if (numSamples > 0)
     {
-        totalAnalyzedSamples += static_cast<double>(numSamples);
         publishCounter += numSamples;
+        if (isAnalyzing)
+            totalAnalyzedSamples += static_cast<double>(numSamples);
     }
 }
 
@@ -133,7 +134,7 @@ void AnalysisEngine::processFeedBlock(int feedIndex, bool connected, int channel
 
 void AnalysisEngine::endAudioBlock() noexcept
 {
-    if (publishCounter < samplesPerPublish && currentAnalyzing.load(std::memory_order_relaxed))
+    if (publishCounter < samplesPerPublish)
         return;
 
     publishCounter = 0;
