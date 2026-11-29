@@ -23,11 +23,25 @@ CustomBalanceProfile ProfileManager::createFromGenre(const juce::String& name, M
 
 void ProfileManager::setActiveCustomProfile(const CustomBalanceProfile& profile)
 {
+    const juce::ScopedLock sl(profileLock);
     activeProfile = profile;
+}
+
+CustomBalanceProfile ProfileManager::getActiveCustomProfile() const
+{
+    const juce::ScopedLock sl(profileLock);
+    return activeProfile;
+}
+
+std::vector<CustomBalanceProfile> ProfileManager::getSavedProfiles() const
+{
+    const juce::ScopedLock sl(profileLock);
+    return savedProfiles;
 }
 
 void ProfileManager::saveProfile(const CustomBalanceProfile& profile)
 {
+    const juce::ScopedLock sl(profileLock);
     for (auto& existing : savedProfiles)
     {
         if (existing.name == profile.name)
@@ -41,6 +55,7 @@ void ProfileManager::saveProfile(const CustomBalanceProfile& profile)
 
 bool ProfileManager::loadProfileByName(const juce::String& name)
 {
+    const juce::ScopedLock sl(profileLock);
     for (const auto& p : savedProfiles)
     {
         if (p.name == name)
