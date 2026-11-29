@@ -167,6 +167,7 @@ int main()
     ok &= testGenreDifferentiationAndRelativeInvariance();
     ok &= testCustomProfileJsonRoundTrip();
     ok &= testConfidenceUsesShortestFeedDuration();
+    ok &= testShortTermLufsTakesPriorityForLiveBalance();
     ok &= testInvalidLufsCannotProduceRecommendations();
 
     if (!ok)
