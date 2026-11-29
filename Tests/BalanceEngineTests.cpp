@@ -101,6 +101,8 @@ int main()
     bool ok = true;
     ok &= testGenreDifferentiationAndRelativeInvariance();
     ok &= testCustomProfileJsonRoundTrip();
+    ok &= testConfidenceUsesShortestFeedDuration();
+    ok &= testInvalidLufsCannotProduceRecommendations();
 
     if (!ok)
         return 1;
