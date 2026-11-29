@@ -29,6 +29,7 @@ void AnalysisEngine::resetSection(SongSection section) noexcept
 {
     if (section == SongSection::FullSong)
     {
+        selectedSection.store(static_cast<int>(SongSection::FullSong), std::memory_order_relaxed);
         resetAll();
         return;
     }
