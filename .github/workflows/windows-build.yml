@@ -11,6 +11,10 @@ on:
       - 'Tests/**'
   workflow_dispatch:
 
+concurrency:
+  group: cray-blueprint-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
