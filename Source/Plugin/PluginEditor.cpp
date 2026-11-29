@@ -48,10 +48,14 @@ CrayLdrMixBlueprintEditor::CrayLdrMixBlueprintEditor(CrayLdrMixBlueprintProcesso
     focusAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, ParamIDs::focus, focusBox);
     sectionAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, ParamIDs::section, sectionBox);
 
-    analyzeButton.setColour(juce::TextButton::buttonColourId, ui::Palette::cyan.withAlpha(0.22f));
+    analyzeButton.setButtonText("ANALYZE");
+    analyzeButton.setFont(juce::FontOptions(11.0f, juce::Font::bold));
+    analyzeButton.setTooltip("Start a fresh analysis. If Aux 1 is unavailable, the main plugin input is analyzed as feed 1.");
+    analyzeButton.setColour(juce::TextButton::buttonColourId, ui::Palette::cyan.withAlpha(0.14f));
     analyzeButton.setColour(juce::TextButton::textColourOffId, ui::Palette::cyan);
     analyzeButton.onClick = [this]
     {
+        processorRef.resetAnalysisMetrics();
         if (auto* p = processorRef.getAPVTS().getParameter(ParamIDs::analyzing))
             p->setValueNotifyingHost(1.0f);
     };
@@ -185,7 +189,7 @@ void CrayLdrMixBlueprintEditor::resized()
     advancedToggleButton.setBounds(headerRow1.removeFromRight(115).reduced(3));
     resetButton.setBounds(headerRow1.removeFromRight(72).reduced(3));
     stopButton.setBounds(headerRow1.removeFromRight(72).reduced(3));
-    analyzeButton.setBounds(headerRow1.removeFromRight(90).reduced(3));
+    analyzeButton.setBounds(headerRow1.removeFromRight(76).reduced(4));
 
     // Header row 2: Genre, Focus, Section, Status, Progress, Confidence, Clip
     area.removeFromTop(6);

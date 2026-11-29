@@ -153,7 +153,15 @@ void CrayLdrMixBlueprintProcessor::processBlock(juce::AudioBuffer<float>& buffer
         }
 
         const auto* bus = getBus(true, busIndex);
-        if (bus == nullptr || !bus->isEnabled())
+        const bool auxEnabled = (bus != nullptr && bus->isEnabled());
+
+        // FL Studio and some hosts do not expose VST3 auxiliary input buses
+        // as routable mixer destinations. When Aux 1 is disabled, use the
+        // plugin's ordinary Main Input as feed 1 so a normal insert can still
+        // be analyzed. This is a fallback only; it is not source separation.
+        const bool useMainInputFallback = (i == 0 && !auxEnabled);
+
+        if (!auxEnabled && !useMainInputFallback)
         {
             atomics.connected.store(false, std::memory_order_relaxed);
             atomics.active.store(false, std::memory_order_relaxed);
@@ -162,7 +170,9 @@ void CrayLdrMixBlueprintProcessor::processBlock(juce::AudioBuffer<float>& buffer
             continue;
         }
 
-        const auto auxBuffer = getBusBuffer(buffer, true, busIndex);
+        const auto auxBuffer = useMainInputFallback
+            ? getBusBuffer(buffer, true, BusLayoutConfig::kMainBusIndex)
+            : getBusBuffer(buffer, true, busIndex);
         const int chCount = auxBuffer.getNumChannels();
         if (chCount <= 0)
         {
