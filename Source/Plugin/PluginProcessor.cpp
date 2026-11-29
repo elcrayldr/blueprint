@@ -239,6 +239,15 @@ void CrayLdrMixBlueprintProcessor::getStateInformation(juce::MemoryBlock& destDa
     uiXml->setAttribute("width", editorWidth.load(std::memory_order_relaxed));
     uiXml->setAttribute("height", editorHeight.load(std::memory_order_relaxed));
 
+    auto* profilesXml = root->createNewChildElement("Profiles");
+    profilesXml->setAttribute("active",
+        balance::ProfileManager::exportProfileToJson(profileManager.getActiveCustomProfile()));
+    for (const auto& savedProfile : profileManager.getSavedProfiles())
+    {
+        auto* profileXml = profilesXml->createNewChildElement("Profile");
+        profileXml->setAttribute("json", balance::ProfileManager::exportProfileToJson(savedProfile));
+    }
+
     auto* labelsXml = root->createNewChildElement("FeedLabels");
     {
         const juce::ScopedLock sl(labelLock);
@@ -271,6 +280,24 @@ void CrayLdrMixBlueprintProcessor::setStateInformation(const void* data, int siz
                                    BusLayoutConfig::kMaxEditorHeight,
                                    uiXml->getIntAttribute("height", BusLayoutConfig::kDefaultEditorHeight));
         setEditorSize(w, h);
+    }
+
+    if (auto* profilesXml = root->getChildByName("Profiles"))
+    {
+        balance::CustomBalanceProfile activeProfile;
+        const auto activeJson = profilesXml->getStringAttribute("active");
+        if (activeJson.isNotEmpty()
+            && balance::ProfileManager::importProfileFromJson(activeJson, activeProfile))
+            profileManager.setActiveCustomProfile(activeProfile);
+
+        for (auto* profileXml : profilesXml->getChildIterator())
+        {
+            if (!profileXml->hasTagName("Profile"))
+                continue;
+            balance::CustomBalanceProfile savedProfile;
+            if (balance::ProfileManager::importProfileFromJson(profileXml->getStringAttribute("json"), savedProfile))
+                profileManager.saveProfile(savedProfile);
+        }
     }
 
     if (auto* labelsXml = root->getChildByName("FeedLabels"))
