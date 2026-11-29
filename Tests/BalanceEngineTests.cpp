@@ -94,6 +94,43 @@ bool testCustomProfileJsonRoundTrip()
                  "Imported custom offset should match");
     return ok;
 }
+
+bool testConfidenceUsesShortestFeedDuration()
+{
+    bool ok = true;
+    auto allLong = makeTestSnapshot(-10.0f, -12.0f, -17.0f);
+    const auto longReport = BalanceEngine::computeBalance(allLong, MusicGenre::ReggaetonComercial, BalanceFocus::Balanced);
+
+    auto oneShort = allLong;
+    oneShort.feeds[2].metrics.activeDurationSec = 1.0;
+    const auto shortReport = BalanceEngine::computeBalance(oneShort, MusicGenre::ReggaetonComercial, BalanceFocus::Balanced);
+
+    ok &= expect(longReport.confidencePercent > shortReport.confidencePercent,
+                 "Confidence must decrease when the shortest evaluated feed has less active analysis time");
+    ok &= expect(shortReport.confidencePercent < 90.0f,
+                 "A feed with only one second of active analysis must not produce near-maximum confidence");
+    return ok;
+}
+
+bool testInvalidLufsCannotProduceRecommendations()
+{
+    bool ok = true;
+    auto snapshot = makeTestSnapshot(-10.0f, -12.0f, -17.0f);
+    for (auto& feed : snapshot.feeds)
+    {
+        feed.metrics.integratedValid = false;
+        feed.metrics.shortTermValid = false;
+    }
+
+    const auto report = BalanceEngine::computeBalance(snapshot, MusicGenre::ReggaetonComercial, BalanceFocus::Balanced);
+    ok &= expect(report.anchorFeedIndex == -1, "No feed with invalid LUFS may be selected as the balance anchor");
+    ok &= expect(report.confidencePercent == 0.0f, "Invalid loudness data must produce zero confidence");
+    for (const auto& recommendation : report.recommendations)
+        ok &= expect(recommendation.status == BalanceStatus::Inactive,
+                     "Invalid LUFS must not produce an actionable balance recommendation");
+    return ok;
+}
+
 } // namespace
 
 int main()
