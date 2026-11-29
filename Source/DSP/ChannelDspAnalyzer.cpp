@@ -148,7 +148,7 @@ void ChannelDspAnalyzer::processBlock(const float* left, const float* right, int
 
         // K-Weighting for LUFS
         const float kwL = kWeighting.processSample(0, l);
-        const float kwR = hasRight ? kWeighting.processSample(1, r) : kwL;
+        const float kwR = hasRight ? kWeighting.processSample(1, r) : 0.0f;
         kwSumSq100msL += static_cast<double>(kwL) * kwL;
         kwSumSq100msR += static_cast<double>(kwR) * kwR;
 
