@@ -112,6 +112,34 @@ bool testConfidenceUsesShortestFeedDuration()
     return ok;
 }
 
+bool testShortTermLufsTakesPriorityForLiveBalance()
+{
+    bool ok = true;
+    auto snapshot = makeTestSnapshot(-10.0f, -12.0f, -17.0f);
+
+    // Simulate a section change: the current short-term level differs from the
+    // longer integrated measurement accumulated earlier in the song.
+    snapshot.feeds[0].metrics.shortTermLufs = -6.0f;
+    snapshot.feeds[1].metrics.shortTermLufs = -9.0f;
+    snapshot.feeds[2].metrics.shortTermLufs = -14.0f;
+
+    const auto report = BalanceEngine::computeBalance(
+        snapshot, MusicGenre::ReggaetonComercial, BalanceFocus::Balanced);
+
+    ok &= expect(std::abs(report.recommendations[0].measuredLufs - (-6.0f)) < 0.01f,
+                 "Live balance must use valid Short-Term LUFS instead of stale Integrated LUFS");
+    ok &= expect(std::abs(report.recommendations[1].measuredLufs - (-9.0f)) < 0.01f,
+                 "Lead vocal measurement must follow the current Short-Term window");
+
+    // Before the 3-second Short-Term window is complete, Integrated remains a valid fallback.
+    snapshot.feeds[2].metrics.shortTermValid = false;
+    const auto fallbackReport = BalanceEngine::computeBalance(
+        snapshot, MusicGenre::ReggaetonComercial, BalanceFocus::Balanced);
+    ok &= expect(std::abs(fallbackReport.recommendations[2].measuredLufs - (-17.0f)) < 0.01f,
+                 "Integrated LUFS must remain the fallback while Short-Term LUFS is invalid");
+    return ok;
+}
+
 bool testInvalidLufsCannotProduceRecommendations()
 {
     bool ok = true;
