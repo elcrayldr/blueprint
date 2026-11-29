@@ -33,8 +33,8 @@ void AnalysisEngine::resetSection(SongSection section) noexcept
         return;
     }
 
-    for (auto& slot : slots)
-        slot.sectionAnalyzer.reset();
+    selectedSection.store(static_cast<int>(section), std::memory_order_relaxed);
+    sectionResetRequested.store(true, std::memory_order_release);
 }
 
 void AnalysisEngine::setSelectedSection(SongSection section) noexcept
@@ -68,6 +68,10 @@ void AnalysisEngine::beginAudioBlock(bool isAnalyzing, int numSamples) noexcept
             snapshotLock.exit();
         }
     }
+
+    if (sectionResetRequested.exchange(false, std::memory_order_acq_rel))
+        for (auto& slot : slots)
+            slot.sectionAnalyzer.reset();
 
     currentAnalyzing.store(isAnalyzing, std::memory_order_relaxed);
 
