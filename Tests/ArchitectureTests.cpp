@@ -121,6 +121,10 @@ bool testBusLayoutAndIsolation()
     // State persistence round-trip
     processor.setEditorSize(1280, 800);
     processor.setFeedCustomLabel(0, "Instrumental Principal");
+    auto customProfile = balance::ProfileManager::createFromGenre("Perfil Persistente", MusicGenre::Trap);
+    customProfile.roleOffsetsLu[static_cast<size_t>(MusicalRole::Beat)] = -4.2f;
+    processor.getProfileManager().setActiveCustomProfile(customProfile);
+    processor.getProfileManager().saveProfile(customProfile);
     juce::MemoryBlock stateData;
     processor.getStateInformation(stateData);
 
@@ -129,6 +133,12 @@ bool testBusLayoutAndIsolation()
     ok &= expect(restored.getEditorSize() == juce::Point<int>(1280, 800), "Editor size should restore");
     ok &= expect(restored.getFeedCustomLabel(0) == "Instrumental Principal", "Custom feed label should restore");
     ok &= expect(restored.getFeedSnapshot(0).role == MusicalRole::Beat, "Aux 1 role should restore");
+    ok &= expect(restored.getProfileManager().getActiveCustomProfile().name == "Perfil Persistente",
+                 "Active custom profile should persist in plugin state");
+    ok &= expect(std::abs(restored.getProfileManager().getActiveCustomProfile().roleOffsetsLu[static_cast<size_t>(MusicalRole::Beat)] + 4.2f) < 0.01f,
+                 "Active profile role offsets should persist in plugin state");
+    ok &= expect(restored.getProfileManager().getSavedProfiles().size() == 1,
+                 "Saved custom profiles should persist in plugin state");
 
     return ok;
 }
