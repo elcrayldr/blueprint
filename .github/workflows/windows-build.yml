@@ -1,0 +1,44 @@
+name: CRAY LDR MIX BLUEPRINT Windows Build
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'Source/**'
+      - 'Tests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Visual Studio x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64 -DCRAY_BUILD_TESTS=ON -DCRAY_BUILD_STANDALONE=OFF
+
+      - name: Build VST3 and tests
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: CRAY-LDR-MIX-BLUEPRINT-Windows-x64-VST3
+          path: build/CrayLdrMixBlueprint_artefacts/Release/VST3/
+          if-no-files-found: error
+          retention-days: 14
