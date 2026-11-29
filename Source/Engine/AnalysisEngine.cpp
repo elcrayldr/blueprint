@@ -21,18 +21,8 @@ void AnalysisEngine::prepare(double sampleRate) noexcept
 
 void AnalysisEngine::resetAll() noexcept
 {
-    totalAnalyzedSamples = 0.0;
-    publishCounter = 0;
-
-    for (auto& slot : slots)
-    {
-        slot.fullSongAnalyzer.reset();
-        slot.sectionAnalyzer.reset();
-        slot.latestMetrics = dsp::ChannelMetrics {};
-    }
-
-    for (auto& buf : snapshotBuffers)
-        buf = EngineAnalysisSnapshot {};
+    // Reset is consumed on the audio thread to avoid racing the analyzers.
+    resetRequested.store(true, std::memory_order_release);
 }
 
 void AnalysisEngine::resetSection(SongSection section) noexcept
@@ -62,6 +52,23 @@ SongSection AnalysisEngine::getSelectedSection() const noexcept
 
 void AnalysisEngine::beginAudioBlock(bool isAnalyzing, int numSamples) noexcept
 {
+    if (resetRequested.exchange(false, std::memory_order_acq_rel))
+    {
+        totalAnalyzedSamples = 0.0;
+        publishCounter = 0;
+        for (auto& slot : slots)
+        {
+            slot.fullSongAnalyzer.reset();
+            slot.sectionAnalyzer.reset();
+            slot.latestMetrics = dsp::ChannelMetrics {};
+        }
+        if (snapshotLock.tryEnter())
+        {
+            publishedSnapshot = EngineAnalysisSnapshot {};
+            snapshotLock.exit();
+        }
+    }
+
     currentAnalyzing.store(isAnalyzing, std::memory_order_relaxed);
 
     const int sec = selectedSection.load(std::memory_order_relaxed);
@@ -110,9 +117,11 @@ void AnalysisEngine::endAudioBlock() noexcept
 
     publishCounter = 0;
 
-    const int readIdx = activeReadIndex.load(std::memory_order_acquire);
-    const int writeIdx = 1 - readIdx;
-    auto& out = snapshotBuffers[static_cast<size_t>(writeIdx)];
+    // Never block the audio thread if the UI is currently copying its snapshot.
+    if (!snapshotLock.tryEnter())
+        return;
+
+    auto& out = publishedSnapshot;
 
     out.isAnalyzing = currentAnalyzing.load(std::memory_order_relaxed);
     out.activeSection = getSelectedSection();
@@ -172,13 +181,13 @@ void AnalysisEngine::endAudioBlock() noexcept
             out.detectedSection = SongSection::Verse;
     }
 
-    activeReadIndex.store(writeIdx, std::memory_order_release);
+    snapshotLock.exit();
 }
 
 EngineAnalysisSnapshot AnalysisEngine::readSnapshot() const noexcept
 {
-    const int idx = activeReadIndex.load(std::memory_order_acquire);
-    return snapshotBuffers[static_cast<size_t>(idx)];
+    const juce::ScopedLock sl(snapshotLock);
+    return publishedSnapshot;
 }
 
 } // namespace cray::blueprint::engine
