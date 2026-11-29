@@ -105,7 +105,7 @@ bool CrayLdrMixBlueprintProcessor::isBusesLayoutSupported(const BusesLayout& lay
     if (!mainIn.isDisabled() && mainIn != juce::AudioChannelSet::mono() && mainIn != juce::AudioChannelSet::stereo())
         return false;
 
-    for (size_t i = 1; i < layouts.inputBuses.size(); ++i)
+    for (int i = 1; i < static_cast<int>(layouts.inputBuses.size()); ++i)
     {
         const auto& auxSet = layouts.inputBuses[i];
         if (!auxSet.isDisabled()
