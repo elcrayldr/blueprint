@@ -49,7 +49,6 @@ CrayLdrMixBlueprintEditor::CrayLdrMixBlueprintEditor(CrayLdrMixBlueprintProcesso
     sectionAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, ParamIDs::section, sectionBox);
 
     analyzeButton.setButtonText("ANALYZE");
-    analyzeButton.setFont(juce::FontOptions(11.0f, juce::Font::bold));
     analyzeButton.setTooltip("Start a fresh analysis. If Aux 1 is unavailable, the main plugin input is analyzed as feed 1.");
     analyzeButton.setColour(juce::TextButton::buttonColourId, ui::Palette::cyan.withAlpha(0.14f));
     analyzeButton.setColour(juce::TextButton::textColourOffId, ui::Palette::cyan);
