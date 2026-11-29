@@ -81,9 +81,10 @@ private:
 
     std::array<FeedSlot, BusLayoutConfig::kMaxAuxBuses> slots;
 
-    // Double-buffered snapshot for tear-free reads without locking audio thread
-    std::array<EngineAnalysisSnapshot, 2> snapshotBuffers {};
-    std::atomic<int> activeReadIndex { 0 };
+    // The audio thread only attempts the lock; it never waits behind the UI thread.
+    mutable juce::CriticalSection snapshotLock;
+    EngineAnalysisSnapshot publishedSnapshot {};
+    std::atomic<bool> resetRequested { false };
 };
 
 } // namespace cray::blueprint::engine
